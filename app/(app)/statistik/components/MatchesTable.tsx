@@ -1,6 +1,11 @@
-import type {
-  EvaluatedMatch,
-} from "../page";
+type EvaluatedMatch = {
+  id: string;
+  opponent: string;
+  matchDate: string | null;
+  matchType: "season" | "friendly";
+  ownScore: number;
+  opponentScore: number;
+};
 
 export default function MatchesTable({
   matches,
