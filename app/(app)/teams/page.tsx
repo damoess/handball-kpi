@@ -649,6 +649,10 @@ export default function TeamsPage() {
 
     await loadData();
 
+    window.dispatchEvent(
+      new Event("team-updated"),
+    );
+
     setSaving(false);
 
     if (onboarding) {
@@ -847,6 +851,10 @@ export default function TeamsPage() {
     }
 
     await loadData();
+
+    window.dispatchEvent(
+      new Event("team-updated"),
+    );
 
     setSuccessMessage(
       "Mannschaft gelöscht.",
