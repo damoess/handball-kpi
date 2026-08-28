@@ -85,7 +85,7 @@ export default function GoalkeeperTable({
           </span>
 
           <h2 className="truncate text-base font-black text-slate-950">
-            Torhüterinnen
+            Torhüter
           </h2>
 
           <select
@@ -169,7 +169,7 @@ export default function GoalkeeperTable({
         </div>
       ) : rankedGoalkeepers.length === 0 ? (
         <div className="px-4 py-8 text-center text-sm text-slate-500">
-          Für diese Auswahl sind noch keine Torhüterinnen vorhanden.
+          Für diese Auswahl sind noch keine Torhüter vorhanden.
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -181,7 +181,7 @@ export default function GoalkeeperTable({
                 </th>
 
                 <th className="min-w-[240px] px-4 py-2">
-                  Torhüterin
+                  Torhüter
                 </th>
 
                 <th className="px-3 py-2 text-center">

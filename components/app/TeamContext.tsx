@@ -18,6 +18,9 @@ type TeamContextValue = {
 const STORAGE_KEY =
   "handball-kpi-selected-team";
 
+const USER_METADATA_KEY =
+  "handball_kpi_selected_team";
+
 const TeamContext =
   createContext<TeamContextValue | null>(null);
 
@@ -36,21 +39,22 @@ export function TeamProvider({
 
     async function restoreTeam() {
       const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
 
       if (cancelled) {
         return;
       }
 
-      if (userError || !user) {
+      const user = session?.user ?? null;
+
+      if (sessionError || !user) {
+        // Wichtig:
+        // Die letzte Mannschaft NICHT aus localStorage löschen.
+        // So bleibt die Auswahl auch über Browser-Neustarts
+        // und erneute Anmeldungen erhalten.
         setSelectedTeamIdState("");
-
-        window.localStorage.removeItem(
-          STORAGE_KEY,
-        );
-
         return;
       }
 
@@ -72,7 +76,6 @@ export function TeamProvider({
           "Mannschaften konnten im TeamContext nicht geladen werden:",
           error.message,
         );
-
         return;
       }
 
@@ -85,14 +88,31 @@ export function TeamProvider({
           STORAGE_KEY,
         );
 
+      const metadataTeamId =
+        typeof user.user_metadata?.[
+          USER_METADATA_KEY
+        ] === "string"
+          ? (user.user_metadata[
+              USER_METADATA_KEY
+            ] as string)
+          : "";
+
       const validStoredTeam =
-        storedTeamId &&
-        teamIds.includes(storedTeamId);
+        Boolean(storedTeamId) &&
+        teamIds.includes(
+          storedTeamId as string,
+        );
+
+      const validMetadataTeam =
+        Boolean(metadataTeamId) &&
+        teamIds.includes(metadataTeamId);
 
       const nextTeamId =
         validStoredTeam
-          ? storedTeamId
-          : teamIds[0] ?? "";
+          ? (storedTeamId as string)
+          : validMetadataTeam
+            ? metadataTeamId
+            : teamIds[0] ?? "";
 
       setSelectedTeamIdState(
         nextTeamId,
@@ -103,10 +123,15 @@ export function TeamProvider({
           STORAGE_KEY,
           nextTeamId,
         );
-      } else {
-        window.localStorage.removeItem(
-          STORAGE_KEY,
-        );
+
+        if (
+          metadataTeamId !== nextTeamId
+        ) {
+          void persistTeamForUser(
+            user,
+            nextTeamId,
+          );
+        }
       }
     }
 
@@ -127,9 +152,9 @@ export function TeamProvider({
         STORAGE_KEY,
         teamId,
       );
-    } else {
-      window.localStorage.removeItem(
-        STORAGE_KEY,
+
+      void persistCurrentUserTeam(
+        teamId,
       );
     }
   }
@@ -162,4 +187,51 @@ export function useTeam() {
   }
 
   return context;
+}
+
+async function persistCurrentUserTeam(
+  teamId: string,
+) {
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    return;
+  }
+
+  await persistTeamForUser(
+    user,
+    teamId,
+  );
+}
+
+async function persistTeamForUser(
+  user: {
+    user_metadata?: Record<
+      string,
+      unknown
+    >;
+  },
+  teamId: string,
+) {
+  const {
+    error: updateError,
+  } =
+    await supabase.auth.updateUser({
+      data: {
+        ...(user.user_metadata ??
+          {}),
+        [USER_METADATA_KEY]:
+          teamId || null,
+      },
+    });
+
+  if (updateError) {
+    console.error(
+      "Mannschaftsauswahl konnte nicht in Supabase gespeichert werden:",
+      updateError.message,
+    );
+  }
 }

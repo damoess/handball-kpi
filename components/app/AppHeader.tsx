@@ -147,7 +147,10 @@ export default function AppHeader() {
         handleTeamUpdated,
       );
     };
-  }, []);
+  }, [
+    selectedTeamId,
+    setSelectedTeamId,
+  ]);
 
   const selectedTeam =
     useMemo(() => {
