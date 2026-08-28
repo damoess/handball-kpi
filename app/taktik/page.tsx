@@ -173,12 +173,19 @@ type PersistedBoardState = {
 
 const TACTIC_STORAGE_KEY = "handball-kpi-taktikboard-v3";
 
+function tacticStorageKey(teamId: string) {
+  return `${TACTIC_STORAGE_KEY}:${teamId || "no-team"}`;
+}
+
 
 const halfTokens: Token[] = [];
 const fullTokens: Token[] = [];
 
 export default function TaktikPage() {
   const boardRef = useRef<HTMLDivElement | null>(null);
+  const activeTacticStorageKeyRef = useRef(
+    tacticStorageKey(""),
+  );
   const recordingStartedAtRef = useRef<number | null>(null);
   const recordingStartTokensRef = useRef<Token[]>([]);
   const recordingFramesRef = useRef<RecordedFrame[]>([]);
@@ -356,83 +363,173 @@ export default function TaktikPage() {
     };
   }, []);
 
-  // Beim Öffnen des Taktikboards zuerst den gespeicherten Stand laden.
-  // Erst danach darf der Speichereffekt wieder in localStorage schreiben.
+  // Beim Öffnen des Taktikboards wird immer der Stand der aktuell
+  // im Dashboard gewählten Mannschaft geladen.
+  // Jede Mannschaft bekommt damit ihren eigenen LastMode.
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(TACTIC_STORAGE_KEY);
+      const activeTeamId =
+        window.localStorage.getItem(
+          "handball-kpi-selected-team",
+        ) ?? "";
+
+      setDashboardTeamId(activeTeamId);
+
+      const storageKey =
+        tacticStorageKey(activeTeamId);
+
+      activeTacticStorageKeyRef.current =
+        storageKey;
+
+      // Beim ersten Start der neuen teambezogenen Speicherung übernehmen
+      // wir den bisherigen globalen Taktikboard-Stand einmalig für die
+      // aktuell ausgewählte Mannschaft.
+      let raw =
+        window.localStorage.getItem(
+          storageKey,
+        );
+
+      if (!raw && activeTeamId) {
+        const legacyRaw =
+          window.localStorage.getItem(
+            TACTIC_STORAGE_KEY,
+          );
+
+        if (legacyRaw) {
+          raw = legacyRaw;
+
+          window.localStorage.setItem(
+            storageKey,
+            legacyRaw,
+          );
+
+          window.localStorage.removeItem(
+            TACTIC_STORAGE_KEY,
+          );
+        }
+      }
+
+      // Vor dem Laden immer sauber auf einen leeren Mannschaftsstand setzen.
+      halfModeTokensRef.current = [];
+      fullModeTokensRef.current = [];
+      halfModeArrowsRef.current = [];
+      fullModeArrowsRef.current = [];
+      halfModeStrokesRef.current = [];
+      fullModeStrokesRef.current = [];
 
       if (raw) {
-        const saved = JSON.parse(raw) as PersistedBoardState;
+        const saved =
+          JSON.parse(
+            raw,
+          ) as PersistedBoardState;
 
-        halfModeTokensRef.current = saved.half?.tokens ?? halfTokens;
-        fullModeTokensRef.current = saved.full?.tokens ?? fullTokens;
-        halfModeArrowsRef.current = saved.half?.arrows ?? [];
-        fullModeArrowsRef.current = saved.full?.arrows ?? [];
-        halfModeStrokesRef.current = saved.half?.freehandStrokes ?? [];
-        fullModeStrokesRef.current = saved.full?.freehandStrokes ?? [];
+        halfModeTokensRef.current =
+          saved.half?.tokens ?? [];
+        fullModeTokensRef.current =
+          saved.full?.tokens ?? [];
+        halfModeArrowsRef.current =
+          saved.half?.arrows ?? [];
+        fullModeArrowsRef.current =
+          saved.full?.arrows ?? [];
+        halfModeStrokesRef.current =
+          saved.half?.freehandStrokes ?? [];
+        fullModeStrokesRef.current =
+          saved.full?.freehandStrokes ?? [];
 
         const savedMode: BoardMode =
-          saved.mode === "full" ? "full" : "half";
+          saved.mode === "full"
+            ? "full"
+            : "half";
 
         setMode(savedMode);
 
         if (savedMode === "half") {
-          setTokens(halfModeTokensRef.current);
-          setArrows(halfModeArrowsRef.current);
-          setFreehandStrokes(halfModeStrokesRef.current);
+          setTokens(
+            halfModeTokensRef.current,
+          );
+          setArrows(
+            halfModeArrowsRef.current,
+          );
+          setFreehandStrokes(
+            halfModeStrokesRef.current,
+          );
         } else {
-          setTokens(fullModeTokensRef.current);
-          setArrows(fullModeArrowsRef.current);
-          setFreehandStrokes(fullModeStrokesRef.current);
+          setTokens(
+            fullModeTokensRef.current,
+          );
+          setArrows(
+            fullModeArrowsRef.current,
+          );
+          setFreehandStrokes(
+            fullModeStrokesRef.current,
+          );
         }
+      } else {
+        setMode("half");
+        setTokens([]);
+        setArrows([]);
+        setFreehandStrokes([]);
       }
     } catch {
       // Falls ein alter/defekter Speicherstand existiert,
-      // startet das Board einfach mit den Standardwerten.
+      // startet nur diese Mannschaft mit einem leeren Board.
+      setMode("half");
+      setTokens([]);
+      setArrows([]);
+      setFreehandStrokes([]);
     } finally {
-      // Erst nach dem Laden einen neuen Render auslösen.
-      // Dadurch kann der Speichereffekt niemals mit den alten
-      // Halbfeld-Standardwerten in localStorage schreiben.
       setIsHydrated(true);
     }
   }, []);
 
-  // Jede Änderung dauerhaft im Browser speichern.
-  // Wichtig: niemals vor dem ersten Laden speichern,
-  // sonst würde der Halbfeld-Standard den gespeicherten Stand überschreiben.
+  // Jede Änderung dauerhaft nur für die aktuell ausgewählte Mannschaft
+  // im Browser speichern.
   useEffect(() => {
     if (!isHydrated) return;
 
     if (mode === "half") {
       halfModeTokensRef.current = tokens;
       halfModeArrowsRef.current = arrows;
-      halfModeStrokesRef.current = freehandStrokes;
+      halfModeStrokesRef.current =
+        freehandStrokes;
     } else {
       fullModeTokensRef.current = tokens;
       fullModeArrowsRef.current = arrows;
-      fullModeStrokesRef.current = freehandStrokes;
+      fullModeStrokesRef.current =
+        freehandStrokes;
     }
 
     const stateToSave: PersistedBoardState = {
       mode,
       half: {
-        tokens: halfModeTokensRef.current,
-        arrows: halfModeArrowsRef.current,
-        freehandStrokes: halfModeStrokesRef.current,
+        tokens:
+          halfModeTokensRef.current,
+        arrows:
+          halfModeArrowsRef.current,
+        freehandStrokes:
+          halfModeStrokesRef.current,
       },
       full: {
-        tokens: fullModeTokensRef.current,
-        arrows: fullModeArrowsRef.current,
-        freehandStrokes: fullModeStrokesRef.current,
+        tokens:
+          fullModeTokensRef.current,
+        arrows:
+          fullModeArrowsRef.current,
+        freehandStrokes:
+          fullModeStrokesRef.current,
       },
     };
 
     window.localStorage.setItem(
-      TACTIC_STORAGE_KEY,
+      activeTacticStorageKeyRef.current,
       JSON.stringify(stateToSave),
     );
-  }, [isHydrated, mode, tokens, arrows, freehandStrokes]);
+  }, [
+    isHydrated,
+    mode,
+    tokens,
+    arrows,
+    freehandStrokes,
+  ]);
 
   function clearPlaybackAnimation() {
     if (playbackAnimationFrameRef.current !== null) {
@@ -3712,19 +3809,19 @@ export default function TaktikPage() {
 
         <aside
           data-print-hide="true"
-          className="relative z-[100] flex w-[170px] shrink-0 flex-col border-l border-white/10 bg-slate-950 px-3 py-3 pointer-events-auto"
+          className="relative z-[100] flex min-h-0 w-[170px] shrink-0 flex-col overflow-hidden border-l border-white/10 bg-slate-950 px-2.5 py-2 pointer-events-auto"
         >
           <div className="px-1 text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
             Taktik
           </div>
 
-          <div className="mt-2 rounded-2xl border border-white/10 bg-white/[0.035] p-2">
+          <div className="mt-1.5 rounded-2xl border border-white/10 bg-white/[0.035] p-1.5">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-1">
               <button
                 type="button"
                 onClick={() => changeMode("half")}
                 className={[
-                  "h-9 rounded-lg text-[10px] font-black transition-all",
+                  "h-8 rounded-lg text-[10px] font-black transition-all",
                   mode === "half"
                     ? "bg-white text-slate-950 shadow-md"
                     : "text-slate-400 hover:bg-white/5 hover:text-white",
@@ -3737,7 +3834,7 @@ export default function TaktikPage() {
                 type="button"
                 onClick={() => changeMode("full")}
                 className={[
-                  "h-9 rounded-lg text-[10px] font-black transition-all",
+                  "h-8 rounded-lg text-[10px] font-black transition-all",
                   mode === "full"
                     ? "bg-white text-slate-950 shadow-md"
                     : "text-slate-400 hover:bg-white/5 hover:text-white",
@@ -3751,18 +3848,18 @@ export default function TaktikPage() {
               type="button"
               onClick={resetBoard}
               title="Aktuelle Ansicht komplett leeren"
-              className="mt-2 flex h-8 w-full items-center justify-center rounded-lg border border-white/10 text-[9px] font-bold text-slate-400 transition hover:border-white/20 hover:bg-white/5 hover:text-white"
+              className="mt-1.5 flex h-7 w-full items-center justify-center rounded-lg border border-white/10 text-[9px] font-bold text-slate-400 transition hover:border-white/20 hover:bg-white/5 hover:text-white"
             >
               ↺ Reset
             </button>
 
           </div>
 
-          <div className="mt-4 px-1 text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
+          <div className="mt-2 px-1 text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
             Werkzeuge
           </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
             {[
               ["move", "↖", "Bewegen"],
               ["pass", "⇢", "Pass"],
@@ -3780,7 +3877,7 @@ export default function TaktikPage() {
                 }}
                 onClick={() => setActiveTool(tool as ActiveTool)}
                 className={[
-                  "group flex h-[56px] min-w-0 flex-col items-center justify-center rounded-xl border px-1 transition-all",
+                  "group flex h-[48px] min-w-0 flex-col items-center justify-center rounded-xl border px-1 transition-all",
                   activeTool === tool
                     ? "border-white/70 bg-white text-slate-950 shadow-lg"
                     : "border-white/10 bg-white/[0.035] text-slate-300 hover:border-white/20 hover:bg-white/[0.07] hover:text-white",
@@ -3788,7 +3885,7 @@ export default function TaktikPage() {
               >
                 <span
                   className={[
-                    "flex h-7 min-w-7 items-center justify-center rounded-lg px-1 text-[18px] font-black leading-none transition",
+                    "flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[16px] font-black leading-none transition",
                     activeTool === tool
                       ? "bg-slate-950/10 text-slate-950"
                       : "bg-white/[0.06] text-white",
@@ -3796,32 +3893,32 @@ export default function TaktikPage() {
                 >
                   {icon}
                 </span>
-                <span className="mt-1.5 w-full truncate text-[9px] font-bold">
+                <span className="mt-1 w-full truncate text-[8px] font-bold">
                   {label}
                 </span>
               </button>
             ))}
           </div>
 
-          <div className="mt-4 flex items-center gap-2 px-1">
+          <div className="mt-2 flex items-center gap-2 px-1">
             <div className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
               Objekte
             </div>
             <div className="h-px flex-1 bg-white/10" />
           </div>
 
-          <div className="mt-1 px-1 text-[8px] font-semibold text-slate-500">
+          <div className="mt-0.5 px-1 text-[8px] font-semibold text-slate-500">
             {dashboardTeamId
               ? `${teamPlayers.length} Spieler aus Dashboard-Team`
               : "Keine Dashboard-Mannschaft gewählt"}
           </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => addToken("own")}
               disabled={teamPlayers.length === 0}
-              className="flex h-[56px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-[48px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Spielerin aus der Dashboard-Mannschaft hinzufügen"
               title={
                 teamPlayers.length > 0
@@ -3830,78 +3927,78 @@ export default function TaktikPage() {
               }
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-slate-950 text-[11px] font-black text-white shadow">+</span>
-              <span className="mt-1.5 text-[9px] font-bold">Mein Team</span>
+              <span className="mt-1 text-[8px] font-bold">Mein Team</span>
             </button>
 
             <button
               type="button"
               onClick={() => addToken("opponent")}
-              className="flex h-[56px] flex-col items-center justify-center rounded-xl border border-red-300/40 bg-red-500 text-white shadow-sm transition-all hover:bg-red-600"
+              className="flex h-[48px] flex-col items-center justify-center rounded-xl border border-red-300/40 bg-red-500 text-white shadow-sm transition-all hover:bg-red-600"
               aria-label="Gegner hinzufügen"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-red-600 text-[11px] font-black text-white shadow">+</span>
-              <span className="mt-1.5 text-[9px] font-bold text-white">Gast</span>
+              <span className="mt-1 text-[8px] font-bold text-white">Gast</span>
             </button>
 
             <button
               type="button"
               onClick={() => addToken("ball")}
-              className="flex h-[56px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
+              className="flex h-[48px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/[0.06] text-lg leading-none">
                 ⚽
               </span>
-              <span className="mt-1.5 text-[9px] font-bold">Ball</span>
+              <span className="mt-1 text-[8px] font-bold">Ball</span>
             </button>
 
             <button
               type="button"
               onClick={() => addToken("marker")}
-              className="flex h-[56px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
+              className="flex h-[48px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/[0.06] text-base font-black text-yellow-300">
                 ●
               </span>
-              <span className="mt-1.5 text-[9px] font-bold">Markierung</span>
+              <span className="mt-1 text-[8px] font-bold">Markierung</span>
             </button>
 
             <button
               type="button"
               onClick={() => addToken("cone")}
-              className="flex h-[56px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
+              className="flex h-[48px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/[0.06] text-base font-black text-orange-400">
                 ▲
               </span>
-              <span className="mt-1.5 text-[9px] font-bold">Hütchen</span>
+              <span className="mt-1 text-[8px] font-bold">Hütchen</span>
             </button>
 
             <button
               type="button"
               onClick={() => addToken("bench")}
-              className="flex h-[56px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
+              className="flex h-[48px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/[0.06] text-base font-black text-amber-300">
                 ▭
               </span>
-              <span className="mt-1.5 text-[9px] font-bold">Bank</span>
+              <span className="mt-1 text-[8px] font-bold">Bank</span>
             </button>
 
             <button
               type="button"
               onClick={() => addToken("ladder")}
-              className="flex h-[56px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
+              className="flex h-[48px] flex-col items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-white shadow-sm transition-all hover:bg-slate-800"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/[0.06] text-base font-black text-yellow-300">
                 ▥
               </span>
-              <span className="mt-1.5 text-[8px] font-bold leading-tight">
+              <span className="mt-1 text-[8px] font-bold leading-tight">
                 Leiter
               </span>
             </button>
           </div>
 
-          <div className="mt-auto pt-3">
+          <div className="mt-auto pt-1.5">
             <button
               type="button"
               onPointerDown={(event) => {
@@ -3909,9 +4006,9 @@ export default function TaktikPage() {
                 setActiveTool("delete");
               }}
               onClick={() => setActiveTool("delete")}
-              style={{ transform: "translateY(-11px)" }}
+              style={{ transform: "none" }}
               className={[
-                "flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-[10px] font-black transition-all",
+                "flex h-9 w-full items-center justify-center gap-2 rounded-xl border text-[10px] font-black transition-all",
                 activeTool === "delete"
                   ? "border-red-300 bg-red-500 text-white shadow-lg"
                   : "border-red-400/20 bg-red-500/[0.06] text-red-300 hover:border-red-300/40 hover:bg-red-500/[0.12]",

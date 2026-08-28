@@ -93,40 +93,87 @@ export default function PlayerStatsRow({
       redCards,
     });
 
+  if (goalkeeper) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect(player)}
+        aria-pressed={selected}
+        className={[
+          "flex h-[34px] w-full min-w-0 items-center gap-1 rounded-md px-1.5 text-left transition",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
+          playerStatusClass,
+        ].join(" ")}
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="shrink-0 text-[11px] font-black leading-none">
+              {shirtNumber}
+            </span>
+
+            <span className="truncate text-[11px] font-black leading-none">
+              {fullName}
+            </span>
+
+            <PlayerPenaltyIndicators
+              yellowCards={yellowCards}
+              twoMinutes={twoMinutes}
+              redCards={redCards}
+            />
+          </div>
+
+          <p className="mt-1 truncate text-[8px] font-semibold leading-none text-slate-500">
+            {position}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-[2px]">
+          {stats.map((stat) => (
+            <StatChip
+              key={stat.label}
+              label={stat.label}
+              title={stat.title}
+              value={stat.value}
+              tone={stat.tone}
+            />
+          ))}
+        </div>
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
       onClick={() => onSelect(player)}
       aria-pressed={selected}
       className={[
-        "flex h-[42px] min-w-0 items-center gap-1 rounded-md px-1.5 text-left transition min-[768px]:max-[1400px]:h-[72px] min-[768px]:max-[1400px]:gap-2 min-[768px]:max-[1400px]:rounded-lg min-[768px]:max-[1400px]:px-2.5",
+        "flex h-[34px] w-full min-w-0 flex-col justify-center rounded-md px-2 py-0.5 text-left transition",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
         playerStatusClass,
       ].join(" ")}
     >
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-1">
-          <span className="shrink-0 text-[11px] font-black leading-none min-[768px]:max-[1400px]:text-[15px]">
-            {shirtNumber}
-          </span>
+      <div className="flex w-full min-w-0 items-center gap-1">
+        <span className="shrink-0 text-[11px] font-black leading-none">
+          {shirtNumber}
+        </span>
 
-          <span className="truncate text-[11px] font-black leading-none min-[768px]:max-[1400px]:text-[15px]">
-            {fullName}
-          </span>
+        <span className="min-w-0 flex-1 truncate text-[11px] font-black leading-none">
+          {fullName}
+        </span>
 
-          <PlayerPenaltyIndicators
-            yellowCards={yellowCards}
-            twoMinutes={twoMinutes}
-            redCards={redCards}
-          />
-        </div>
-
-        <p className="mt-1 truncate text-[8px] font-semibold leading-none text-slate-500 min-[768px]:max-[1400px]:mt-1.5 min-[768px]:max-[1400px]:text-[12px]">
+        <span className="shrink-0 text-[8px] font-bold leading-none text-slate-500">
           {position}
-        </p>
+        </span>
+
+        <PlayerPenaltyIndicators
+          yellowCards={yellowCards}
+          twoMinutes={twoMinutes}
+          redCards={redCards}
+        />
       </div>
 
-      <div className="flex shrink-0 items-center gap-[2px] min-[768px]:max-[1400px]:gap-[3px]">
+      <div className="mt-[2px] grid w-full grid-cols-9 gap-[2px]">
         {stats.map((stat) => (
           <StatChip
             key={stat.label}
@@ -209,20 +256,20 @@ function StatChip({
     <div
       title={title}
       className={[
-        "flex h-7 min-w-[23px] items-center justify-center gap-[1px] rounded px-0.5 min-[768px]:max-[1400px]:h-11 min-[768px]:max-[1400px]:min-w-[32px] min-[768px]:max-[1400px]:gap-0.5 min-[768px]:max-[1400px]:px-1",
+        "flex h-4 min-w-0 items-center justify-center gap-[1px] rounded px-[2px]",
         getStatChipClass(tone),
       ].join(" ")}
     >
       <span
         className={[
-          "text-[6px] font-black uppercase leading-none min-[768px]:max-[1400px]:text-[8px]",
+          "text-[6px] font-black uppercase leading-none",
           getStatLabelClass(tone),
         ].join(" ")}
       >
         {label}
       </span>
 
-      <span className="text-[9px] font-black leading-none min-[768px]:max-[1400px]:text-[11px]">
+      <span className="text-[9px] font-black leading-none">
         {value}
       </span>
     </div>
@@ -451,24 +498,26 @@ function getPlayerStatusClass({
 }: PlayerStatus): string {
   if (activeGoalkeeper && selected) {
     return [
-      "border-[3px] border-cyan-500",
+      "border border-cyan-500",
       "bg-cyan-50 text-slate-950 shadow-md",
-      "ring-2 ring-blue-300",
+      "ring-2 ring-inset ring-blue-400",
     ].join(" ");
   }
 
   if (activeGoalkeeper) {
     return [
-      "border-[3px] border-cyan-500",
+      "border border-cyan-500",
       "bg-cyan-50 text-slate-950 shadow-sm",
+      "ring-2 ring-inset ring-cyan-500",
       "hover:bg-cyan-100",
     ].join(" ");
   }
 
   if (selected) {
     return [
-      "border-[3px] border-blue-600",
+      "border border-blue-400",
       "bg-white text-slate-950 shadow-md",
+      "ring-2 ring-inset ring-blue-600",
     ].join(" ");
   }
 
