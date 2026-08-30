@@ -19,7 +19,13 @@ import { supabase } from "@/lib/supabase";
 
 type DashboardEvent = {
   match_id: string;
+  player_id: string;
   event_type: string;
+};
+
+type DashboardPlayer = {
+  id: string;
+  position: string | null;
 };
 
 export default function Dashboard() {
@@ -37,6 +43,12 @@ export default function Dashboard() {
     setDashboardEvents,
   ] =
     useState<DashboardEvent[]>([]);
+
+  const [
+    dashboardPlayers,
+    setDashboardPlayers,
+  ] =
+    useState<DashboardPlayer[]>([]);
 
   const [
     hasValidTeam,
@@ -117,11 +129,15 @@ export default function Dashboard() {
       ) {
         setFinishedMatches([]);
         setDashboardEvents([]);
+        setDashboardPlayers([]);
         return;
       }
 
-      const { data, error } =
-        await supabase
+      const [
+        matchesResult,
+        playersResult,
+      ] = await Promise.all([
+        supabase
           .from("matches")
           .select(
             "id, team_id, opponent, match_date, is_home, home, home_score, away_score, competition, location, status",
@@ -139,7 +155,21 @@ export default function Dashboard() {
             {
               ascending: false,
             },
-          );
+          ),
+
+        supabase
+          .from("players")
+          .select("id, position")
+          .eq(
+            "team_id",
+            selectedTeamId,
+          ),
+      ]);
+
+      const {
+        data,
+        error,
+      } = matchesResult;
 
       if (error) {
         console.error(
@@ -150,6 +180,20 @@ export default function Dashboard() {
         setFinishedMatches([]);
         setDashboardEvents([]);
         return;
+      }
+
+      if (playersResult.error) {
+        console.error(
+          "Dashboard-Spieler konnten nicht geladen werden:",
+          playersResult.error.message,
+        );
+
+        setDashboardPlayers([]);
+      } else {
+        setDashboardPlayers(
+          (playersResult.data ??
+            []) as DashboardPlayer[],
+        );
       }
 
       const matches =
@@ -175,7 +219,7 @@ export default function Dashboard() {
         await supabase
           .from("match_events")
           .select(
-            "match_id, event_type",
+            "match_id, player_id, event_type",
           )
           .in(
             "match_id",
@@ -255,6 +299,56 @@ export default function Dashboard() {
   const attempts =
     goals + misses;
 
+  const positionByPlayer =
+    new Map(
+      dashboardPlayers.map(
+        (player) => [
+          player.id,
+          player.position
+            ?.trim()
+            .toUpperCase() ?? "",
+        ],
+      ),
+    );
+
+  const positionGoals =
+    dashboardEvents.reduce(
+      (result, event) => {
+        if (event.event_type !== "goal") {
+          return result;
+        }
+
+        const position =
+          positionByPlayer.get(
+            event.player_id,
+          ) ?? "";
+
+        if (
+          position === "LA" ||
+          position === "RA"
+        ) {
+          result.wing += 1;
+        } else if (
+          position === "RL" ||
+          position === "RM" ||
+          position === "RR"
+        ) {
+          result.backcourt += 1;
+        } else if (
+          position === "KM"
+        ) {
+          result.pivot += 1;
+        }
+
+        return result;
+      },
+      {
+        wing: 0,
+        backcourt: 0,
+        pivot: 0,
+      },
+    );
+
   const perGame = (
     total: number,
   ) =>
@@ -323,6 +417,9 @@ export default function Dashboard() {
               }
               totals={
                 teamOverviewValues.totals
+              }
+              positionGoals={
+                positionGoals
               }
               loading={false}
             />

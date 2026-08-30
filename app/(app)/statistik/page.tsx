@@ -721,6 +721,47 @@ export default function StatistikPage() {
       players,
     ]);
 
+  const positionGoals = useMemo(() => {
+    const groupedGoals = {
+      wing: 0,
+      backcourt: 0,
+      pivot: 0,
+    };
+
+    playerSummaries.forEach((summary) => {
+      const position =
+        summary.player.position
+          ?.trim()
+          .toUpperCase() ?? "";
+
+      if (
+        position === "LA" ||
+        position === "RA"
+      ) {
+        groupedGoals.wing +=
+          summary.goals;
+        return;
+      }
+
+      if (
+        position === "RL" ||
+        position === "RM" ||
+        position === "RR"
+      ) {
+        groupedGoals.backcourt +=
+          summary.goals;
+        return;
+      }
+
+      if (position === "KM") {
+        groupedGoals.pivot +=
+          summary.goals;
+      }
+    });
+
+    return groupedGoals;
+  }, [playerSummaries]);
+
   return (
     <div className="space-y-4">
       {errorMessage ? (
@@ -804,6 +845,7 @@ export default function StatistikPage() {
         attack={teamValues.attack}
         defense={teamValues.defense}
         totals={teamValues.totals}
+        positionGoals={positionGoals}
         loading={
           loadingBase ||
           loadingStatistics

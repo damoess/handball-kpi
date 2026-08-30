@@ -42,6 +42,8 @@ export default function AuthGuard({
         setAuthenticated(false);
         setCheckingSession(false);
 
+        // Wer eine geschützte Seite direkt ohne Anmeldung öffnet,
+        // landet weiterhin auf der Login-Seite.
         router.replace("/login");
         return;
       }
@@ -55,7 +57,7 @@ export default function AuthGuard({
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         if (!active) {
           return;
         }
@@ -64,7 +66,15 @@ export default function AuthGuard({
           setAuthenticated(false);
           setCheckingSession(false);
 
-          router.replace("/login");
+          // Beim bewussten Abmelden zurück auf die Landingpage.
+          // Bei allen anderen Fällen ohne Session bleibt /login
+          // das Ziel für geschützte Bereiche.
+          if (event === "SIGNED_OUT") {
+            router.replace("/");
+          } else {
+            router.replace("/login");
+          }
+
           return;
         }
 

@@ -100,18 +100,18 @@ export default function PlayerStatsRow({
         onClick={() => onSelect(player)}
         aria-pressed={selected}
         className={[
-          "flex h-[34px] w-full min-w-0 items-center gap-1 rounded-md px-1.5 text-left transition",
+          "flex h-[34px] w-full min-w-0 items-center gap-1 rounded-md px-1.5 text-left transition [@media(pointer:coarse)_and_(orientation:landscape)]:h-[62px] [@media(pointer:coarse)_and_(orientation:landscape)]:flex-col [@media(pointer:coarse)_and_(orientation:landscape)]:items-stretch [@media(pointer:coarse)_and_(orientation:landscape)]:justify-center [@media(pointer:coarse)_and_(orientation:landscape)]:gap-1 [@media(pointer:coarse)_and_(orientation:landscape)]:px-2 [@media(pointer:coarse)_and_(orientation:landscape)]:py-1",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
           playerStatusClass,
         ].join(" ")}
       >
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 [@media(pointer:coarse)_and_(orientation:landscape)]:w-full [@media(pointer:coarse)_and_(orientation:landscape)]:flex-none">
           <div className="flex min-w-0 items-center gap-1">
-            <span className="shrink-0 text-[11px] font-black leading-none">
+            <span className="shrink-0 text-[11px] font-black leading-none [@media(pointer:coarse)_and_(orientation:landscape)]:text-[13px]">
               {shirtNumber}
             </span>
 
-            <span className="truncate text-[11px] font-black leading-none">
+            <span className="truncate text-[11px] font-black leading-none [@media(pointer:coarse)_and_(orientation:landscape)]:text-[13px]">
               {fullName}
             </span>
 
@@ -122,12 +122,12 @@ export default function PlayerStatsRow({
             />
           </div>
 
-          <p className="mt-1 truncate text-[8px] font-semibold leading-none text-slate-500">
+          <p className="mt-1 truncate text-[8px] font-semibold leading-none text-slate-500 [@media(pointer:coarse)_and_(orientation:landscape)]:mt-0.5 [@media(pointer:coarse)_and_(orientation:landscape)]:text-[9px]">
             {position}
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-[2px]">
+        <div className="flex shrink-0 items-center gap-[2px] [@media(pointer:coarse)_and_(orientation:landscape)]:grid [@media(pointer:coarse)_and_(orientation:landscape)]:w-full [@media(pointer:coarse)_and_(orientation:landscape)]:grid-cols-9 [@media(pointer:coarse)_and_(orientation:landscape)]:gap-1">
           {stats.map((stat) => (
             <StatChip
               key={stat.label}
@@ -148,21 +148,21 @@ export default function PlayerStatsRow({
       onClick={() => onSelect(player)}
       aria-pressed={selected}
       className={[
-        "flex h-[34px] w-full min-w-0 flex-col justify-center rounded-md px-2 py-0.5 text-left transition",
+        "flex h-[34px] w-full min-w-0 flex-col justify-center rounded-md px-2 py-0.5 text-left transition [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:coarse)_and_(orientation:landscape)]:px-2.5 [@media(pointer:coarse)_and_(orientation:landscape)]:py-1",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
         playerStatusClass,
       ].join(" ")}
     >
       <div className="flex w-full min-w-0 items-center gap-1">
-        <span className="shrink-0 text-[11px] font-black leading-none">
+        <span className="shrink-0 text-[11px] font-black leading-none [@media(pointer:coarse)_and_(orientation:landscape)]:text-[13px]">
           {shirtNumber}
         </span>
 
-        <span className="min-w-0 flex-1 truncate text-[11px] font-black leading-none">
+        <span className="min-w-0 flex-1 truncate text-[11px] font-black leading-none [@media(pointer:coarse)_and_(orientation:landscape)]:text-[13px]">
           {fullName}
         </span>
 
-        <span className="shrink-0 text-[8px] font-bold leading-none text-slate-500">
+        <span className="shrink-0 text-[8px] font-bold leading-none text-slate-500 [@media(pointer:coarse)_and_(orientation:landscape)]:text-[10px]">
           {position}
         </span>
 
@@ -173,7 +173,7 @@ export default function PlayerStatsRow({
         />
       </div>
 
-      <div className="mt-[2px] grid w-full grid-cols-9 gap-[2px]">
+      <div className="mt-[2px] grid w-full grid-cols-9 gap-[2px] [@media(pointer:coarse)_and_(orientation:landscape)]:mt-1 [@media(pointer:coarse)_and_(orientation:landscape)]:gap-1">
         {stats.map((stat) => (
           <StatChip
             key={stat.label}
@@ -256,20 +256,20 @@ function StatChip({
     <div
       title={title}
       className={[
-        "flex h-4 min-w-0 items-center justify-center gap-[1px] rounded px-[2px]",
+        "flex h-4 min-w-0 items-center justify-center gap-[1px] rounded px-[2px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-7 [@media(pointer:coarse)_and_(orientation:landscape)]:px-1",
         getStatChipClass(tone),
       ].join(" ")}
     >
       <span
         className={[
-          "text-[6px] font-black uppercase leading-none",
+          "text-[6px] font-black uppercase leading-none [@media(pointer:coarse)_and_(orientation:landscape)]:text-[8px]",
           getStatLabelClass(tone),
         ].join(" ")}
       >
         {label}
       </span>
 
-      <span className="text-[9px] font-black leading-none">
+      <span className="text-[9px] font-black leading-none [@media(pointer:coarse)_and_(orientation:landscape)]:text-[11px]">
         {value}
       </span>
     </div>

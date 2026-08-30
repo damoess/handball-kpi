@@ -117,7 +117,7 @@ export default function SettingsPage() {
       return;
     }
 
-    window.location.replace("/login");
+    window.location.replace("/");
   }
 
   if (loading) {

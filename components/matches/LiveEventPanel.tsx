@@ -1294,7 +1294,7 @@ export default function LiveEventPanel({
         </div>
       </section>
 
-      <section className="min-h-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <section className="min-h-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-sm [@media(pointer:coarse)_and_(orientation:landscape)]:mb-2">
         <div className="mb-0.5 flex h-6 items-center justify-between">
           <div>
             <h2 className="text-sm font-black leading-none text-slate-950">
@@ -1360,7 +1360,7 @@ export default function LiveEventPanel({
         )}
       </section>
 
-      <section className="shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white px-2 py-0.5 shadow-sm">
+      <section className="shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white px-2 py-0.5 shadow-sm [@media(pointer:coarse)_and_(orientation:landscape)]:fixed [@media(pointer:coarse)_and_(orientation:landscape)]:bottom-2 [@media(pointer:coarse)_and_(orientation:landscape)]:left-2 [@media(pointer:coarse)_and_(orientation:landscape)]:right-2 [@media(pointer:coarse)_and_(orientation:landscape)]:z-[60] [@media(pointer:coarse)_and_(orientation:landscape)]:px-3 [@media(pointer:coarse)_and_(orientation:landscape)]:py-1.5">
         <ActionDock
           selectedPlayer={
             selectedPlayer
